@@ -1,0 +1,18 @@
+# Photo manifest for OUR weighed photo set (Member 2 owns it). Empty until photos exist.
+# Do not add entries for photos that are not on disk: validation reports them as missing.
+# One split per dish, never per image. Photos live in data/raw/ (git-ignored).
+#
+# dishes:
+#   - dish_id: dish-0001
+#     split: dev              # dev or external
+#     cuisine: indian
+#     regional: true
+#     photos:
+#       - file: dish-0001/angle1.jpg
+#         sha256: <sha256 of the file>
+#     items:
+#       - name: Basmati rice, cooked
+#         grams: 180          # kitchen-scale weight
+#     ingredients: [basmati rice, ghee]
+#     allergens: [dairy]
+dishes: []

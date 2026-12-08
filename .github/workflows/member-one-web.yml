@@ -1,0 +1,167 @@
+name: member-one-web
+
+# Least privilege by default. Fork PRs get read-only tokens and no secrets.
+# Normal UI CI uses mock data only; no provider keys, no real accounts, no sealed test data.
+on:
+  pull_request:
+    paths:
+      - "web/**"
+      - "docker-compose.yml"
+      - ".github/workflows/member-one-web.yml"
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "docker-compose.yml"
+      - ".github/workflows/member-one-web.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *" # nightly: full E2E and axe checks
+
+permissions:
+  contents: read
+
+concurrency:
+  group: member-one-web-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: web
+
+jobs:
+  checks:
+    name: lint, types, unit tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm run test
+      - run: npm run build:mock
+
+  e2e:
+    name: playwright (mock mode, desktop and phone, axe)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: checks
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:mock
+      - run: npm run test:e2e
+      - name: Upload sanitized failure traces (7 days)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failures
+          path: |
+            web/test-results/
+            web/playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  docker:
+    name: container build (web)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: checks
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build -t foodsnap-web:ci --build-arg NEXT_PUBLIC_API_MODE=mock ./web
+
+  # Member Two: unit tests and lint for the VLM pipeline (ml/). No provider keys: tests use fake transports.
+  ml-checks:
+    name: ml lint and tests (no paid calls)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+        working-directory: ml
+      - run: python -m pip install -e .
+        working-directory: ml
+      - run: python -m ruff check src tests
+        working-directory: ml
+      - run: python -m pytest
+        working-directory: ml
+
+  # Labelled PRs (prompt, model or matching change). The gate reads cached results only and never calls
+  # a provider. Until a baseline and thresholds exist it exits 2 (BLOCKED), which fails this job on purpose.
+  evaluation-gate:
+    name: evaluation gate (labelled PRs)
+    if: contains(github.event.pull_request.labels.*.name, 'eval-required')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ml/results
+          key: eval-results-${{ github.base_ref }}-${{ hashFiles('ml/config/thresholds.yaml') }}
+          restore-keys: eval-results-${{ github.base_ref }}-
+      - run: python -m pip install -r requirements.txt && python -m pip install -e .
+        working-directory: ml
+      - run: python -m foodsnap_ml.gate
+        working-directory: ml
+
+  # Staging deploys only after an explicit repository variable is set and secrets exist.
+  # Production is never triggered by merges; promotion is a manual, gated step (see docs/member-one).
+  staging-deploy:
+    name: deploy web to staging (gated)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.STAGING_DEPLOY_ENABLED == 'true'
+    needs: [checks, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    permissions:
+      contents: read
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i -g vercel@latest
+      - run: vercel pull --yes --environment=preview --token "$VERCEL_TOKEN"
+        working-directory: web
+      - id: deploy
+        run: echo "url=$(vercel deploy --prebuilt --token "$VERCEL_TOKEN" --yes)" >> "$GITHUB_OUTPUT"
+        working-directory: web
+      - name: Smoke test staging
+        run: curl --fail --silent --show-error --max-time 30 "${{ steps.deploy.outputs.url }}/sign-in" > /dev/null

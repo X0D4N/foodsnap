@@ -1,0 +1,13 @@
+# Provider configuration. Keys are NEVER stored here: each adapter reads its key from the
+# environment variable named below. Model IDs are config values; change them here, not in code.
+prompt_version: identify-v1
+schema_version: identify-v1
+providers:
+  - name: anthropic
+    model: null                       # REQUIRED: set the official model ID before use
+    api_key_env: ANTHROPIC_API_KEY
+    timeout_s: 60
+  - name: gemini
+    model: null                       # REQUIRED: set an official Gemini model ID before use
+    api_key_env: GEMINI_API_KEY
+    timeout_s: 60

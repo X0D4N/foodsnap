@@ -1,0 +1,104 @@
+﻿# FoodSnap AI: whole-stack Compose (Member One integration).
+#
+# Profiles:
+#   mock  -> web only, in-browser mock API (no backend, no keys). Works on a clean laptop.
+#   live  -> web + Redis + API + worker. The api/worker images come from the backend repo
+#            (Member Four) and are NOT present yet, so `live` does not start until they exist.
+#
+#   docker compose --profile mock up --build
+#   docker compose --profile live up --build      # after the backend image is available
+#
+# Browser-facing URLs use localhost. Container-to-container URLs use service names.
+name: foodsnap
+
+x-web-build-args: &web-build-args
+  NEXT_PUBLIC_API_MODE: ${NEXT_PUBLIC_API_MODE:-live}
+  NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
+  NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
+  NEXT_PUBLIC_JOB_WAIT_LIMIT_MS: ${NEXT_PUBLIC_JOB_WAIT_LIMIT_MS:-180000}
+
+services:
+  web-mock:
+    profiles: ["mock"]
+    build:
+      context: ./web
+      args:
+        <<: *web-build-args
+        NEXT_PUBLIC_API_MODE: mock
+    image: foodsnap-web:mock
+    ports:
+      - "${WEB_MOCK_PORT:-3000}:3000"
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+
+  web:
+    profiles: ["live"]
+    build:
+      context: ./web
+      args:
+        <<: *web-build-args
+    image: foodsnap-web:live
+    env_file:
+      - path: .env.live
+        required: false
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_started
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+
+  redis:
+    profiles: ["live"]
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "no", "--save", ""]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Backend (Member Four). Build context is a sibling repository checkout, not in this repo yet.
+  api:
+    profiles: ["live"]
+    build:
+      context: ${BACKEND_CONTEXT:-../backend}
+      dockerfile: Dockerfile
+      target: api
+    image: foodsnap-api:local
+    env_file:
+      - path: .env.live
+        required: false
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    profiles: ["live"]
+    build:
+      context: ${BACKEND_CONTEXT:-../backend}
+      dockerfile: Dockerfile
+      target: worker
+    image: foodsnap-worker:local
+    env_file:
+      - path: .env.live
+        required: false
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+

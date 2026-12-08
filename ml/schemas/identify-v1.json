@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "foodsnap/identify-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["items"],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "visible_ingredients", "hidden_ingredients", "estimated_grams", "confidence", "bbox"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "maxLength": 120},
+          "visible_ingredients": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 80}},
+          "hidden_ingredients": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "confidence"],
+              "properties": {
+                "name": {"type": "string", "minLength": 1, "maxLength": 80},
+                "confidence": {"enum": ["high", "medium", "low"]}
+              }
+            }
+          },
+          "estimated_grams": {"type": "number", "exclusiveMinimum": 0, "maximum": 5000},
+          "confidence": {"enum": ["high", "medium", "low"]},
+          "bbox": {
+            "anyOf": [
+              {"type": "null"},
+              {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0, "maximum": 1}}
+            ]
+          }
+        }
+      }
+    }
+  }
+}

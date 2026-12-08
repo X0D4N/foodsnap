@@ -1,0 +1,5 @@
+# Gate thresholds. All values are null until the baseline has been measured on the dev set.
+# The gate reports BLOCKED while any value needed for a comparison is null. Never fill a
+# number here without a measured baseline and a recorded reason.
+grams_mae_max_increase_ratio: null   # e.g. 0.05 = fail if mean grams MAE rises more than 5%
+schema_pass_rate_min: null           # minimum share of responses passing schema validation

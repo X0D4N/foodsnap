@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+/* Calm, food-focused palette. Text contrast is checked against WCAG 2.2 AA in the test suite. */
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-paper: #faf7f1;
+  --color-surface: #ffffff;
+  --color-ink: #201c17;
+  --color-muted: #5a5246;
+  --color-line: #ddd4c3;
+  --color-primary: #3d5c31;
+  --color-primary-hover: #2f4a25;
+  --color-primary-ink: #ffffff;
+  --color-accent-soft: #e8efe1;
+  --color-caution-bg: #fff2d1;
+  --color-caution-ink: #5c3b00;
+  --color-caution-line: #c98a1b;
+  --color-warning-bg: #fde6e2;
+  --color-warning-ink: #6e1a12;
+  --color-warning-line: #b3261e;
+  --color-neutral-bg: #eef2f6;
+  --color-neutral-ink: #26323f;
+  --color-focus: #1f5fbf;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(32 28 23 / 0.45);
+}

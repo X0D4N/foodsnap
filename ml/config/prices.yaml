@@ -1,0 +1,16 @@
+# Per-million-token prices. Left null on purpose: nothing is hard-coded from memory.
+# Fill an entry only from the provider's official pricing page, and record the source and date.
+# While an entry is null, cost for that model is reported as "unknown", never as zero.
+prices:
+  - provider: anthropic
+    model: null                       # REQUIRED: set the official model ID before use
+    input_usd_per_mtok: null
+    output_usd_per_mtok: null
+    source: ""
+    retrieved_on: ""
+  - provider: gemini
+    model: null
+    input_usd_per_mtok: null
+    output_usd_per_mtok: null
+    source: ""
+    retrieved_on: ""

@@ -1,0 +1,47 @@
+# Dependencies and build output
+node_modules/
+web/node_modules/
+.next/
+out/
+build/
+coverage/
+web/test-results/
+web/playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment files: only the placeholder examples are tracked
+.env
+.env.*
+!.env.example
+!.env.live.example
+
+# Python (ml/)
+ml/.venv/
+ml/mlruns/
+ml/mlflow.db
+ml/cache/
+ml/data/raw/
+ml/.dvc/cache/
+ml/.dvc/tmp/
+ml/results/*.json
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Export and logs
+exports/
+*.log
+
+# Build context hygiene
+.git
+.github
+docs
