@@ -25,7 +25,7 @@ Status key: **Verified** = run here, result recorded. **Built** = implemented, n
 | 12 | Web build, lint, types, tests | `web/` | lint, typecheck, prettier, vitest (58), build:mock, Playwright (39 pass, 2 skipped) | Verified |
 | 13 | Container image (web) | `web/Dockerfile` | `docker build` (mock mode) passes in CI on ubuntu-latest, 2026-12-11, run 48712047306 | Verified (CI) |
 | 14 | Compose, mock and live profiles | `docker-compose.yml`, `.env.live.example` | YAML parses. Not started. Live profile needs the backend image | **Not run**; live **External** |
-| 15 | GitHub Actions: web checks, ml checks, gate, gated staging | `.github/workflows/member-one-web.yml` | Runs on every push and daily at 04:00 UTC. Web checks (lint, types, prettier, vitest, build), ml checks, Playwright and the container build all pass, 2026-12-11, run 48712047306. The evaluation gate stays skipped without a labelled PR and the staging deploy without the staging secrets | Verified (CI). Gate and deploy **External** |
+| 15 | GitHub Actions: web checks, ml checks, gate, gated staging | `.github/workflows/member-one-web.yml` | Runs on pushes that touch `web/`, the compose file or this workflow, nightly at 03:17 UTC, and by hand. Web checks (lint, types, prettier, vitest, build), ml checks, Playwright and the container build all pass, 2026-12-11, run 48712047306. The evaluation gate stays skipped without a labelled PR and the staging deploy without the staging secrets | Verified (CI). Gate and deploy **External** |
 | 16 | Branch protection on main | none in repo | Repository owner action | **External** |
 | 17 | Sentry and structured logging | none | Not integrated | **Not done** |
 | 18 | Performance measurements | none | Not measured | **Not done** |
