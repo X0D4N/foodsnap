@@ -88,7 +88,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: docker build -t foodsnap-web:ci --build-arg NEXT_PUBLIC_API_MODE=mock ./web
+      # The workflow-wide default already puts this job in web/, so the build context is here.
+      - run: docker build -t foodsnap-web:ci --build-arg NEXT_PUBLIC_API_MODE=mock .
 
   # Member Two: unit tests and lint for the VLM pipeline (ml/). No provider keys: tests use fake transports.
   ml-checks:
